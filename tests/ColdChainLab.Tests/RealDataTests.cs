@@ -40,7 +40,7 @@ public sealed class RealDataTests
         var trace = RealTrace.ReadNodeCsv(TracePath);
         Assert.Equal(165, trace.Count);
         // The source file repeats its last minute (16:50) once; every other step is exactly one minute.
-        Assert.Single(trace.Zip(trace.Skip(1)).Where(p => p.Second.Minute - p.First.Minute != 1));
+        Assert.Single(trace.Zip(trace.Skip(1)), p => p.Second.Minute - p.First.Minute != 1);
         var warmUp = DemoData.ExtractWarmUp(trace);
         Assert.Equal(41, warmUp.Count);
         Assert.Equal(11.9, warmUp[0].TemperatureCelsius);
