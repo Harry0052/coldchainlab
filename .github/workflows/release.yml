@@ -1,0 +1,68 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Restore and test
+        run: |
+          dotnet restore ColdChainLab.slnx --locked-mode
+          dotnet test ColdChainLab.slnx --configuration Release --no-restore
+
+      - name: Build the release artifacts
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p release-artifacts publish
+          dotnet publish src/ColdChainLab.Cli --configuration Release --no-restore --output publish/cli
+          (cd publish/cli && zip -qr "../../release-artifacts/coldchainlab-cli-${version}.zip" .)
+          make demo-build
+          tar -czf "release-artifacts/coldchainlab-demo-site-${version}.tar.gz" -C demo/dist .
+          (cd release-artifacts && sha256sum -- * > SHA256SUMS)
+
+      - name: Check that the tag matches the project version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          manifest="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -n1)"
+          test "$manifest" = "$version" || { echo "::error::tag $version does not match Directory.Build.props $manifest"; exit 1; }
+          echo "Releasing $version"
+
+      - name: Extract the release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            index($0, "## ") == 1 { if (found) exit; if (index($0, v)) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md" || { echo "::error::CHANGELOG.md has no entry for $version"; exit 1; }
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" release-artifacts/*

@@ -1,1 +1,1 @@
-﻿return ColdChainLab.Cli.CommandRunner.Run(args, Console.Out, Console.Error);
+return ColdChainLab.Cli.CommandRunner.Run(args, Console.Out, Console.Error);
