@@ -9,11 +9,12 @@ ColdChainLab is a local rehearsal for one synthetic refrigerator logger. Changes
 
 ## Setup
 
-Install the .NET 10 SDK (10.0.404 or a later 10.0 patch). From a clean checkout:
+Install the .NET 10 SDK (10.0.100 or later in the 10.0 band) and Node 22 for the demo. From a clean checkout:
 
 ```bash
 dotnet restore ColdChainLab.slnx --locked-mode
 dotnet test ColdChainLab.slnx
+make e2e   # demo end-to-end tests
 dotnet run --project src/ColdChainLab.Cli -- demo --out artifacts/demo
 ```
 
