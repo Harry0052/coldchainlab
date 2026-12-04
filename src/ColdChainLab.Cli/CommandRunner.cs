@@ -22,6 +22,11 @@ public static class CommandRunner
             return 0;
         }
 
+        if (args[0] is "validate-real" or "montecarlo" or "demo-data")
+        {
+            return LabCommands.Run(args, stdout, stderr);
+        }
+
         if (args[0] is not ("validate" or "run" or "demo"))
         {
             stderr.WriteLine($"Unknown command \"{args[0]}\".");
